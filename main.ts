@@ -108,6 +108,13 @@ radio.setFrequencyBand(64)
 radio.setTransmitPower(7)
 tirette = 0
 color = 0
+basic.showLeds(`
+    . . . . .
+    . . . . .
+    . . # . .
+    . . . . .
+    . . . . .
+    `)
 basic.forever(function () {
     while (tirette == 0) {
         distancedetection = VL53L1X.readSingle()
