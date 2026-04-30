@@ -71,6 +71,12 @@ input.onButtonPressed(Button.B, function () {
     butiner()
     enabledetection = 0
 })
+input.onLogoEvent(TouchButtonEvent.Pressed, function () {
+    VL53L1X.init()
+    VL53L1X.setMeasurementTimingBudget(50000)
+    VL53L1X.setDistanceMode(VL53L1X.DistanceMode.Short)
+    untilV53L1X()
+})
 function untilV53L1X () {
     maqueenPlusV2.controlMotor(maqueenPlusV2.MyEnumMotor.AllMotor, maqueenPlusV2.MyEnumDir.Forward, 30)
     while (true) {
@@ -84,12 +90,6 @@ function untilV53L1X () {
     basic.pause(1000)
     StopMotors()
 }
-input.onLogoEvent(TouchButtonEvent.Pressed, function () {
-    VL53L1X.init()
-    VL53L1X.setMeasurementTimingBudget(50000)
-    VL53L1X.setDistanceMode(VL53L1X.DistanceMode.Short)
-    untilV53L1X()
-})
 let distancedetection = 0
 let color = 0
 let tirette = 0
