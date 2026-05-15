@@ -9,14 +9,22 @@ function StopMotors () {
     servos.P2.stop()
 }
 input.onButtonPressed(Button.A, function () {
-    enabledetection = 0
-    color = 1
-    GOGOGO()
-    untilV53L1X()
+    enabledetection = 1
+    color = 2
+    GoStraight()
     StopMotors()
     butiner()
     enabledetection = 0
 })
+input.onButtonPressed(Button.B, function () {
+    enabledetection = 1
+    color = 1
+    GoStraight()
+    StopMotors()
+    butiner()
+    enabledetection = 0
+})
+
 function butiner () {
     servos.P2.run(30)
 }
@@ -62,33 +70,102 @@ radio.onReceivedString(function (receivedString) {
         color = 1
     }
 })
-input.onButtonPressed(Button.B, function () {
-    enabledetection = 0
-    color = 2
-    GOGOGO()
-    untilV53L1X()
-    StopMotors()
-    butiner()
-    enabledetection = 0
-})
+
 input.onLogoEvent(TouchButtonEvent.Pressed, function () {
     VL53L1X.init()
     VL53L1X.setMeasurementTimingBudget(50000)
     VL53L1X.setDistanceMode(VL53L1X.DistanceMode.Short)
     untilV53L1X()
 })
+function GoStraight () {
+    let t0 = input.runningTime()
+    maqueenPlusV2.controlMotor(maqueenPlusV2.MyEnumMotor.AllMotor, maqueenPlusV2.MyEnumDir.Forward, 80)
+    while (input.runningTime() - t0 < 1000) {
+        if (matchEnded == 1) {
+            StopMotors()
+            return
+        }
+        let d = VL53L1X.readSingle()
+        serial.writeValue("dist", d)
+        if (d < 100) {
+            StopMotors()
+            return
+        }
+        basic.pause(20)
+    }
+    maqueenPlusV2.controlMotor(maqueenPlusV2.MyEnumMotor.LeftMotor, maqueenPlusV2.MyEnumDir.Forward, 255)
+    maqueenPlusV2.controlMotor(maqueenPlusV2.MyEnumMotor.RightMotor, maqueenPlusV2.MyEnumDir.Forward, 255)
+    while (input.runningTime() - t0 < 3000) {
+        if (matchEnded == 1) {
+            StopMotors()
+            return
+        }
+        let d = VL53L1X.readSingle()
+        serial.writeValue("dist", d)
+        if (d < 100) {
+            StopMotors()
+            return
+        }
+        basic.pause(20)
+    }
+    if (color == 2) {
+        maqueenPlusV2.controlMotor(maqueenPlusV2.MyEnumMotor.LeftMotor, maqueenPlusV2.MyEnumDir.Forward, 70)
+        maqueenPlusV2.controlMotor(maqueenPlusV2.MyEnumMotor.RightMotor, maqueenPlusV2.MyEnumDir.Backward, 70)
+        basic.pause(100)
+    } else {
+        maqueenPlusV2.controlMotor(maqueenPlusV2.MyEnumMotor.LeftMotor, maqueenPlusV2.MyEnumDir.Backward, 70)
+        maqueenPlusV2.controlMotor(maqueenPlusV2.MyEnumMotor.RightMotor, maqueenPlusV2.MyEnumDir.Forward, 70)
+        basic.pause(100)
+    }
+    let tPivot = input.runningTime()
+    while (input.runningTime() - tPivot < 300) {
+        if (matchEnded == 1) {
+            StopMotors()
+            return
+        }
+        let d = VL53L1X.readSingle()
+        serial.writeValue("dist", d)
+        if (d < 100) {
+            StopMotors()
+            return
+        }
+        basic.pause(20)
+    }
+    maqueenPlusV2.controlMotor(maqueenPlusV2.MyEnumMotor.LeftMotor, maqueenPlusV2.MyEnumDir.Forward, 200)
+    maqueenPlusV2.controlMotor(maqueenPlusV2.MyEnumMotor.RightMotor, maqueenPlusV2.MyEnumDir.Forward, 200)
+    while (true) {
+        if (matchEnded == 1) {
+            StopMotors()
+            break;
+        }
+        let d = VL53L1X.readSingle()
+        serial.writeValue("dist", d)
+        if (d < 100) {
+            StopMotors()
+            break;
+        }
+        basic.pause(20)
+    }
+}
 function untilV53L1X () {
     maqueenPlusV2.controlMotor(maqueenPlusV2.MyEnumMotor.AllMotor, maqueenPlusV2.MyEnumDir.Forward, 30)
     while (true) {
-        serial.writeValue("dist", VL53L1X.readSingle())
-        if (VL53L1X.readSingle() >= 60) {
+        if (matchEnded == 1) {
+            StopMotors()
+            break;
+        }
+        let d = VL53L1X.readSingle()
+        serial.writeValue("dist", d)
+        if (d < 100) {
             StopMotors()
             break;
         }
     }
-    maqueenPlusV2.controlMotor(maqueenPlusV2.MyEnumMotor.AllMotor, maqueenPlusV2.MyEnumDir.Forward, 30)
-    basic.pause(1000)
-    StopMotors()
+    if (matchEnded == 0) {
+        maqueenPlusV2.controlMotor(maqueenPlusV2.MyEnumMotor.AllMotor, maqueenPlusV2.MyEnumDir.Forward, 30)
+        basic.pause(1000)
+        StopMotors()
+    }
 }
 let distancedetection = 0
 let color = 0
@@ -96,6 +173,8 @@ let tirette = 0
 let enabledetection = 0
 let dist = 0
 let countdetection = 0
+let matchEnded = 0
+let FIRMWARE_VERSION = 2
 maqueenPlusV2.I2CInit()
 serial.redirectToUSB()
 VL53L1X.init()
@@ -108,6 +187,9 @@ radio.setFrequencyBand(64)
 radio.setTransmitPower(7)
 tirette = 0
 color = 0
+matchEnded = 0
+basic.showNumber(FIRMWARE_VERSION)
+serial.writeLine("=== SUPERSTAR-V2 FW v" + FIRMWARE_VERSION + " ===")
 basic.showLeds(`
     . . . . .
     . . . . .
@@ -140,12 +222,13 @@ basic.forever(function () {
     basic.clearScreen()
     basic.showIcon(IconNames.Angry)
     basic.pause(85000)
-    GOGOGO()
-    untilV53L1X()
+    GoStraight()
     StopMotors()
     butiner()
-    tirette = 0
-    color = 0
+    if (matchEnded == 0) {
+        tirette = 0
+        color = 0
+    }
 })
 control.inBackground(function () {
     basic.pause(1000)
@@ -169,6 +252,8 @@ control.inBackground(function () {
     while (tirette == 0) {
         basic.pause(100)
     }
-    basic.pause(99000)
+    basic.pause(100000)
+    matchEnded = 1
+    StopMotors()
     butiner()
 })
