@@ -111,13 +111,26 @@ function GoStraight () {
     if (color == 2) {
         maqueenPlusV2.controlMotor(maqueenPlusV2.MyEnumMotor.LeftMotor, maqueenPlusV2.MyEnumDir.Forward, 70)
         maqueenPlusV2.controlMotor(maqueenPlusV2.MyEnumMotor.RightMotor, maqueenPlusV2.MyEnumDir.Backward, 70)
-        basic.pause(100)
+        basic.pause(50)
+        let tPivot = input.runningTime()
+    while (input.runningTime() - tPivot < 200) {
+        if (matchEnded == 1) {
+            StopMotors()
+            return
+        }
+        let d = VL53L1X.readSingle()
+        serial.writeValue("dist", d)
+        if (d < 100) {
+            StopMotors()
+            return
+        }
+        basic.pause(20)
+    }
     } else {
         maqueenPlusV2.controlMotor(maqueenPlusV2.MyEnumMotor.LeftMotor, maqueenPlusV2.MyEnumDir.Backward, 70)
         maqueenPlusV2.controlMotor(maqueenPlusV2.MyEnumMotor.RightMotor, maqueenPlusV2.MyEnumDir.Forward, 70)
         basic.pause(100)
-    }
-    let tPivot = input.runningTime()
+        let tPivot = input.runningTime()
     while (input.runningTime() - tPivot < 300) {
         if (matchEnded == 1) {
             StopMotors()
@@ -131,6 +144,8 @@ function GoStraight () {
         }
         basic.pause(20)
     }
+    }
+    
     maqueenPlusV2.controlMotor(maqueenPlusV2.MyEnumMotor.LeftMotor, maqueenPlusV2.MyEnumDir.Forward, 200)
     maqueenPlusV2.controlMotor(maqueenPlusV2.MyEnumMotor.RightMotor, maqueenPlusV2.MyEnumDir.Forward, 200)
     while (true) {
